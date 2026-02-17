@@ -290,6 +290,20 @@ export default function SettingsScreen() {
         </View>
 
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+          PRODUCT INSIGHTS
+        </Text>
+        <View style={styles.sectionGroup}>
+          <SettingToggle
+            icon="package"
+            label="Product Lookup"
+            description="Auto-fetch product details when scanning barcodes"
+            value={settings.productLookupEnabled}
+            onValueChange={(val) => updateSettings({ productLookupEnabled: val })}
+            colors={colors}
+          />
+        </View>
+
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
           DATA
         </Text>
         <View style={styles.sectionGroup}>
