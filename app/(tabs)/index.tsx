@@ -1,11 +1,290 @@
-// template
-import { StyleSheet, Text, View } from "react-native";
+import React, { useState, useRef, useCallback } from "react";
+import {
+  StyleSheet,
+  View,
+  Text,
+  Pressable,
+  useColorScheme,
+  Platform,
+  Dimensions,
+  Alert,
+} from "react-native";
+import { CameraView, useCameraPermissions, BarcodeScanningResult } from "expo-camera";
+import * as ImagePicker from "expo-image-picker";
+import * as Haptics from "expo-haptics";
+import { Ionicons, Feather } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { useThemeColors } from "@/constants/colors";
+import { useScan } from "@/lib/scan-context";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withTiming,
+  withSequence,
+  Easing,
+} from "react-native-reanimated";
 
-export default function TabOneScreen() {
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const SCAN_AREA_SIZE = SCREEN_WIDTH * 0.7;
+
+export default function ScanScreen() {
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === "dark";
+  const colors = useThemeColors(isDark);
+  const insets = useSafeAreaInsets();
+  const [permission, requestPermission] = useCameraPermissions();
+  const [flashEnabled, setFlashEnabled] = useState(false);
+  const [isScanning, setIsScanning] = useState(true);
+  const { addScan, settings } = useScan();
+  const lastScannedRef = useRef<string>("");
+  const scanLineY = useSharedValue(0);
+
+  React.useEffect(() => {
+    scanLineY.value = withRepeat(
+      withSequence(
+        withTiming(SCAN_AREA_SIZE - 4, {
+          duration: 2000,
+          easing: Easing.inOut(Easing.ease),
+        }),
+        withTiming(0, {
+          duration: 2000,
+          easing: Easing.inOut(Easing.ease),
+        })
+      ),
+      -1,
+      false
+    );
+  }, []);
+
+  const scanLineStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: scanLineY.value }],
+  }));
+
+  const handleBarCodeScanned = useCallback(
+    (result: BarcodeScanningResult) => {
+      if (!isScanning) return;
+      if (result.data === lastScannedRef.current) return;
+
+      lastScannedRef.current = result.data;
+      setIsScanning(false);
+
+      if (settings.vibrationEnabled) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+
+      const record = addScan(result.data);
+
+      router.push({
+        pathname: "/scan-result",
+        params: {
+          id: record.id,
+          data: record.data,
+          type: record.type,
+          timestamp: record.timestamp.toString(),
+        },
+      });
+
+      setTimeout(() => {
+        setIsScanning(true);
+        lastScannedRef.current = "";
+      }, 2000);
+    },
+    [isScanning, addScan, settings.vibrationEnabled]
+  );
+
+  const pickImage = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      quality: 1,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      Alert.alert(
+        "Gallery Scan",
+        "QR scanning from gallery images requires native builds. Please use the camera scanner."
+      );
+    }
+  };
+
+  const webTopInset = Platform.OS === "web" ? 67 : 0;
+
+  if (!permission) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+          Loading camera...
+        </Text>
+      </View>
+    );
+  }
+
+  if (!permission.granted) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={styles.permissionContent}>
+          <View
+            style={[
+              styles.permissionIconWrap,
+              { backgroundColor: colors.tintLight },
+            ]}
+          >
+            <Ionicons name="camera" size={48} color={colors.tint} />
+          </View>
+          <Text style={[styles.permissionTitle, { color: colors.text }]}>
+            Camera Access
+          </Text>
+          <Text
+            style={[
+              styles.permissionDescription,
+              { color: colors.textSecondary },
+            ]}
+          >
+            Scanova needs camera access to scan QR codes and barcodes
+          </Text>
+          <Pressable
+            onPress={requestPermission}
+            style={({ pressed }) => [
+              styles.permissionButton,
+              { backgroundColor: colors.tint, opacity: pressed ? 0.8 : 1 },
+            ]}
+          >
+            <Text style={styles.permissionButtonText}>Allow Camera</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Your Replit app will be here</Text>
-      <Text style={styles.text}>Please wait until we finish building it</Text>
+    <View style={[styles.container, { backgroundColor: "#000" }]}>
+      {Platform.OS !== "web" ? (
+        <CameraView
+          style={StyleSheet.absoluteFill}
+          facing="back"
+          enableTorch={flashEnabled}
+          barcodeScannerSettings={{
+            barcodeTypes: [
+              "qr",
+              "ean13",
+              "ean8",
+              "upc_a",
+              "upc_e",
+              "code39",
+              "code128",
+              "itf14",
+              "datamatrix",
+              "pdf417",
+              "aztec",
+            ],
+          }}
+          onBarcodeScanned={isScanning ? handleBarCodeScanned : undefined}
+        />
+      ) : (
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backgroundColor: colors.background,
+              justifyContent: "center",
+              alignItems: "center",
+            },
+          ]}
+        >
+          <Ionicons name="camera-outline" size={64} color={colors.textTertiary} />
+          <Text
+            style={{
+              color: colors.textSecondary,
+              fontFamily: "Inter_500Medium",
+              fontSize: 16,
+              marginTop: 16,
+            }}
+          >
+            Camera scanning available on mobile
+          </Text>
+        </View>
+      )}
+
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <View style={styles.overlayTop} />
+        <View style={styles.overlayMiddleRow}>
+          <View style={styles.overlaySide} />
+          <View style={[styles.scanArea, { width: SCAN_AREA_SIZE, height: SCAN_AREA_SIZE }]}>
+            <View style={[styles.corner, styles.cornerTL, { borderColor: colors.scanFrame }]} />
+            <View style={[styles.corner, styles.cornerTR, { borderColor: colors.scanFrame }]} />
+            <View style={[styles.corner, styles.cornerBL, { borderColor: colors.scanFrame }]} />
+            <View style={[styles.corner, styles.cornerBR, { borderColor: colors.scanFrame }]} />
+            <Animated.View
+              style={[
+                styles.scanLine,
+                { backgroundColor: colors.scanFrame },
+                scanLineStyle,
+              ]}
+            />
+          </View>
+          <View style={styles.overlaySide} />
+        </View>
+        <View style={styles.overlayBottom} />
+      </View>
+
+      <View
+        style={[
+          styles.topControls,
+          { top: (insets.top || webTopInset) + 8 },
+        ]}
+      >
+        <Text style={styles.headerTitle}>Scanova</Text>
+      </View>
+
+      <View
+        style={[
+          styles.bottomControls,
+          { bottom: 100 + (Platform.OS === "web" ? 34 : 0) },
+        ]}
+      >
+        <Pressable
+          onPress={pickImage}
+          style={({ pressed }) => [
+            styles.controlButton,
+            { opacity: pressed ? 0.7 : 1 },
+          ]}
+        >
+          <Ionicons name="images-outline" size={26} color="#fff" />
+          <Text style={styles.controlLabel}>Gallery</Text>
+        </Pressable>
+
+        <View style={styles.scanIndicator}>
+          <View
+            style={[
+              styles.scanDot,
+              { backgroundColor: isScanning ? colors.success : colors.textTertiary },
+            ]}
+          />
+          <Text style={styles.scanStatusText}>
+            {isScanning ? "Scanning..." : "Processing"}
+          </Text>
+        </View>
+
+        {Platform.OS !== "web" ? (
+          <Pressable
+            onPress={() => setFlashEnabled(!flashEnabled)}
+            style={({ pressed }) => [
+              styles.controlButton,
+              { opacity: pressed ? 0.7 : 1 },
+            ]}
+          >
+            <Ionicons
+              name={flashEnabled ? "flash" : "flash-outline"}
+              size={26}
+              color={flashEnabled ? "#FFD60A" : "#fff"}
+            />
+            <Text style={styles.controlLabel}>Flash</Text>
+          </Pressable>
+        ) : (
+          <View style={styles.controlButton} />
+        )}
+      </View>
     </View>
   );
 }
@@ -13,17 +292,162 @@ export default function TabOneScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
   },
-  title: {
-    fontSize: 20,
-    fontWeight: "bold",
-  },
-  text: {
+  loadingText: {
+    fontFamily: "Inter_500Medium",
     fontSize: 16,
     textAlign: "center",
+    marginTop: 100,
+  },
+  permissionContent: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 40,
+    gap: 16,
+  },
+  permissionIconWrap: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  permissionTitle: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 24,
+    textAlign: "center",
+  },
+  permissionDescription: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 16,
+    textAlign: "center",
+    lineHeight: 24,
+  },
+  permissionButton: {
+    paddingVertical: 16,
+    paddingHorizontal: 40,
+    borderRadius: 16,
+    marginTop: 8,
+  },
+  permissionButtonText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 16,
+    color: "#fff",
+  },
+  overlayTop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.55)",
+  },
+  overlayMiddleRow: {
+    flexDirection: "row",
+  },
+  overlaySide: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.55)",
+  },
+  scanArea: {
+    position: "relative",
+  },
+  overlayBottom: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.55)",
+  },
+  corner: {
+    position: "absolute",
+    width: 28,
+    height: 28,
+    borderWidth: 4,
+  },
+  cornerTL: {
+    top: -2,
+    left: -2,
+    borderRightWidth: 0,
+    borderBottomWidth: 0,
+    borderTopLeftRadius: 12,
+  },
+  cornerTR: {
+    top: -2,
+    right: -2,
+    borderLeftWidth: 0,
+    borderBottomWidth: 0,
+    borderTopRightRadius: 12,
+  },
+  cornerBL: {
+    bottom: -2,
+    left: -2,
+    borderRightWidth: 0,
+    borderTopWidth: 0,
+    borderBottomLeftRadius: 12,
+  },
+  cornerBR: {
+    bottom: -2,
+    right: -2,
+    borderLeftWidth: 0,
+    borderTopWidth: 0,
+    borderBottomRightRadius: 12,
+  },
+  scanLine: {
+    position: "absolute",
+    left: 8,
+    right: 8,
+    height: 2,
+    borderRadius: 1,
+  },
+  topControls: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
     paddingHorizontal: 20,
+  },
+  headerTitle: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 20,
+    color: "#fff",
+    textShadowColor: "rgba(0,0,0,0.5)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  bottomControls: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    justifyContent: "space-around",
+    alignItems: "center",
+    paddingHorizontal: 30,
+  },
+  controlButton: {
+    alignItems: "center",
+    gap: 6,
+    width: 60,
+  },
+  controlLabel: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 12,
+    color: "#fff",
+  },
+  scanIndicator: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 24,
+  },
+  scanDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  scanStatusText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 13,
+    color: "#fff",
   },
 });
