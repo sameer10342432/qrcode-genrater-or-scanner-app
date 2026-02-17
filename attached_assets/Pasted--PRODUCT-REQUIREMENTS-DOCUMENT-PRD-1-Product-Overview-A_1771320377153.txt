@@ -1,0 +1,254 @@
+📄 PRODUCT REQUIREMENTS DOCUMENT (PRD)
+1. Product Overview
+
+App Name: Scanova – QR & Barcode Scanner
+Platform: Android
+Category: Tools
+Target Users: General users, shoppers, business owners, students
+
+Objective
+
+Develop a fast, lightweight, premium QR and Barcode scanner app with modern UI, offline functionality, history tracking, and secure scanning experience.
+
+2. Core Features
+2.1 QR & Barcode Scanning
+
+Real-time camera scanning
+
+Auto-detect QR and barcode formats
+
+Flashlight toggle
+
+Auto-focus
+
+Scan from gallery image
+
+Continuous scan mode
+
+Vibration feedback on successful scan
+
+Supported formats:
+
+QR Code
+
+EAN-13
+
+EAN-8
+
+UPC-A
+
+UPC-E
+
+Code 39
+
+Code 128
+
+ITF
+
+Data Matrix
+
+PDF417
+
+Aztec
+
+2.2 Smart Result Handling
+
+After scanning:
+
+Detect URL → Show “Open in Browser”
+
+Detect Phone Number → Show “Call”
+
+Detect Email → Show “Send Email”
+
+Detect WiFi → Show “Connect”
+
+Detect Text → Copy / Share
+
+Detect Product Code → Web search option
+
+2.3 Scan History
+
+Auto-save scan history
+
+Show date & time
+
+Categorize by type (URL, Product, Text, etc.)
+
+Search history
+
+Delete individual item
+
+Clear all history
+
+Export history (CSV or text file)
+
+2.4 QR Code Generator
+
+User can generate QR codes for:
+
+Website URL
+
+Text
+
+Contact info
+
+WiFi credentials
+
+Email
+
+Phone number
+
+SMS
+
+Options:
+
+Custom color
+
+Background color
+
+Logo inside QR
+
+Save to gallery
+
+Share QR
+
+2.5 UI/UX Requirements
+
+Design Style:
+
+Modern minimal design
+
+Premium feel
+
+Soft gradients
+
+Smooth animations
+
+Rounded corners
+
+Dark mode & Light mode
+
+Bottom navigation bar
+
+Main Tabs:
+
+Scan
+
+History
+
+Generate
+
+Settings
+
+3. Advanced Features (Premium Feel)
+
+Batch scan mode
+
+Scan sound toggle
+
+Auto-copy to clipboard
+
+Launch browser automatically toggle
+
+Scan analytics (number of scans per day)
+
+Favorite scans
+
+Pin important scans
+
+Lock history with PIN
+
+4. Performance Requirements
+
+Fast startup (<2 seconds)
+
+Instant camera initialization
+
+Offline scanning capability
+
+Optimized memory usage
+
+Low battery consumption
+
+5. Security & Privacy
+
+No user account required
+
+No personal data collection
+
+All scan history stored locally
+
+Optional: Clear history automatically
+
+Privacy policy required
+
+Request only camera permission
+
+6. Monetization Strategy
+
+Option 1:
+
+Free with banner ads
+
+Interstitial after X scans
+
+Option 2:
+
+Pro version (No Ads)
+
+Premium QR customization
+
+7. Technical Requirements
+
+Built in Flutter or Kotlin (Android Native)
+
+Use ML Kit or ZXing library for scanning
+
+Local database (Room or SQLite)
+
+Clean architecture (MVVM)
+
+Responsive layout
+
+Play Store compliant
+
+8. Settings Section
+
+Dark mode toggle
+
+Sound toggle
+
+Vibration toggle
+
+Auto-open links toggle
+
+Clear history
+
+Privacy policy
+
+Rate app
+
+Share app
+
+9. Future Scope
+
+Cloud backup
+
+Business analytics mode
+
+Bulk QR generator
+
+Barcode price comparison API integration
+
+10. Success Metrics
+
+App launch time
+
+Crash-free sessions > 99%
+
+Daily active users
+
+Retention rate
+
+Scan success rate
