@@ -1,0 +1,210 @@
+📄 FEATURE PRD
+Feature Name: Smart Product Insights
+1. Feature Overview
+Objective
+
+When a user scans a product barcode (EAN / UPC), the app should:
+
+Identify product name
+
+Show product image
+
+Show brand
+
+Show category
+
+Display online price comparison
+
+Show product description
+
+Provide shopping links
+
+This makes the scanner useful for shoppers.
+
+2. User Flow
+
+User opens Scan tab
+
+Scans barcode
+
+System detects product code
+
+API fetches product data
+
+Product detail screen opens
+
+3. Product Detail Screen UI
+Layout:
+
+Top Section:
+
+Product image
+
+Product name
+
+Brand name
+
+Middle Section:
+
+Category
+
+Description
+
+Rating (if available)
+
+Price Section:
+
+Price comparison list
+
+Amazon
+
+eBay
+
+Walmart
+
+Local stores (if API supports)
+
+“Open Store” button
+
+Bottom Section:
+
+Add to favorites
+
+Share product
+
+Save to history
+
+Design:
+
+Card-based layout
+
+Premium clean UI
+
+Rounded corners
+
+Subtle shadow
+
+Dark mode support
+
+4. Functional Requirements
+4.1 Barcode Detection
+
+Supported:
+
+EAN-13
+
+UPC-A
+
+UPC-E
+
+4.2 Product Lookup API
+
+Use one of:
+
+Open Product Database API
+
+UPCitemDB API
+
+RapidAPI product lookup
+
+Custom product API
+
+4.3 Error Handling
+
+If product not found:
+
+Show “Product not found”
+
+Offer web search button
+
+Suggest manual search
+
+5. Offline Behavior
+
+If no internet:
+
+Show “Internet required for product info”
+
+Still save barcode in history
+
+6. Data Storage
+
+Locally store:
+
+Barcode number
+
+Product name
+
+Scan time
+
+Favorite status
+
+Use:
+
+Room DB / SQLite
+
+7. Settings Integration
+
+Add toggle:
+
+Enable product lookup
+
+Auto-open product page
+
+Save product images locally
+
+8. Monetization Integration
+
+Options:
+
+Option A:
+
+Affiliate links for Amazon/eBay
+
+Option B:
+
+Sponsored products
+
+Option C:
+
+Remove ads in Pro version
+
+9. Performance Requirements
+
+API response < 3 seconds
+
+Smooth loading animation
+
+Fallback if timeout > 5 sec
+
+10. Privacy & Compliance
+
+Clearly mention internet use
+
+Do not store personal data
+
+Do not track user behavior without consent
+
+Comply with Google Play data safety
+
+11. Edge Cases
+
+Invalid barcode
+
+Expired product
+
+API failure
+
+Slow internet
+
+Empty API response
+
+12. Success Metrics
+
+% of successful product lookups
+
+Average load time
+
+User engagement with product screen
+
+Click-through rate to stores

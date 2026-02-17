@@ -25,6 +25,17 @@ export interface AppSettings {
   vibrationEnabled: boolean;
   autoOpenLinks: boolean;
   autoCopyClipboard: boolean;
+  productLookupEnabled: boolean;
+}
+
+export interface ProductInfo {
+  title: string;
+  brand: string;
+  category: string;
+  description: string;
+  images: string[];
+  stores: { name: string; price: string; link: string; currency: string }[];
+  barcode: string;
 }
 
 const HISTORY_KEY = "@scanova_history";
@@ -36,6 +47,7 @@ export const defaultSettings: AppSettings = {
   vibrationEnabled: true,
   autoOpenLinks: false,
   autoCopyClipboard: false,
+  productLookupEnabled: true,
 };
 
 export function detectScanType(data: string): ScanType {
