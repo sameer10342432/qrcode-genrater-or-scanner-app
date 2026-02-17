@@ -7,16 +7,19 @@ import {
   useColorScheme,
   Platform,
   Dimensions,
-  Alert,
+  Modal,
 } from "react-native";
 import { CameraView, useCameraPermissions, BarcodeScanningResult } from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
 import * as Haptics from "expo-haptics";
+import * as Clipboard from "expo-clipboard";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import { Image } from "expo-image";
 import { useThemeColors } from "@/constants/colors";
 import { useScan } from "@/lib/scan-context";
+import { detectScanType, getScanTypeLabel } from "@/lib/storage";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -24,6 +27,8 @@ import Animated, {
   withTiming,
   withSequence,
   Easing,
+  FadeIn,
+  FadeOut,
 } from "react-native-reanimated";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -37,6 +42,9 @@ export default function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [flashEnabled, setFlashEnabled] = useState(false);
   const [isScanning, setIsScanning] = useState(true);
+  const [galleryImage, setGalleryImage] = useState<string | null>(null);
+  const [galleryScanResult, setGalleryScanResult] = useState<string | null>(null);
+  const [showGalleryModal, setShowGalleryModal] = useState(false);
   const { addScan, settings } = useScan();
   const lastScannedRef = useRef<string>("");
   const scanLineY = useSharedValue(0);
@@ -101,11 +109,21 @@ export default function ScanScreen() {
     });
 
     if (!result.canceled && result.assets[0]) {
-      Alert.alert(
-        "Gallery Scan",
-        "QR scanning from gallery images requires native builds. Please use the camera scanner."
-      );
+      const uri = result.assets[0].uri;
+      setGalleryImage(uri);
+      setGalleryScanResult(null);
+      setShowGalleryModal(true);
     }
+  };
+
+  const handleGalleryManualEntry = () => {
+    setShowGalleryModal(false);
+    setGalleryImage(null);
+  };
+
+  const handleGalleryCameraRedirect = () => {
+    setShowGalleryModal(false);
+    setGalleryImage(null);
   };
 
   const webTopInset = Platform.OS === "web" ? 67 : 0;
@@ -285,6 +303,83 @@ export default function ScanScreen() {
           <View style={styles.controlButton} />
         )}
       </View>
+
+      <Modal
+        visible={showGalleryModal}
+        animationType="slide"
+        transparent
+        onRequestClose={() => {
+          setShowGalleryModal(false);
+          setGalleryImage(null);
+        }}
+      >
+        <View style={styles.modalOverlay}>
+          <View
+            style={[
+              styles.modalContent,
+              {
+                backgroundColor: colors.surface,
+                paddingBottom: (insets.bottom || (Platform.OS === "web" ? 34 : 0)) + 16,
+              },
+            ]}
+          >
+            <View style={styles.modalHandle}>
+              <View style={[styles.handleBar, { backgroundColor: colors.textTertiary }]} />
+            </View>
+
+            <Pressable
+              onPress={() => {
+                setShowGalleryModal(false);
+                setGalleryImage(null);
+              }}
+              style={[styles.modalCloseBtn, { backgroundColor: colors.surfaceSecondary }]}
+            >
+              <Ionicons name="close" size={20} color={colors.text} />
+            </Pressable>
+
+            {galleryImage && (
+              <View style={styles.galleryPreviewWrap}>
+                <Image
+                  source={{ uri: galleryImage }}
+                  style={styles.galleryPreviewImage}
+                  contentFit="contain"
+                />
+              </View>
+            )}
+
+            <View style={styles.galleryInfoSection}>
+              <View style={[styles.infoIconWrap, { backgroundColor: colors.tintLight }]}>
+                <Ionicons name="scan" size={24} color={colors.tint} />
+              </View>
+              <Text style={[styles.galleryInfoTitle, { color: colors.text }]}>
+                Scan from Image
+              </Text>
+              <Text style={[styles.galleryInfoDesc, { color: colors.textSecondary }]}>
+                To scan a QR code from this image, hold your phone's camera up to the QR code displayed on another screen, or use the options below.
+              </Text>
+            </View>
+
+            <View style={styles.galleryActions}>
+              <Pressable
+                onPress={() => {
+                  setShowGalleryModal(false);
+                  setGalleryImage(null);
+                }}
+                style={({ pressed }) => [
+                  styles.galleryActionBtn,
+                  {
+                    backgroundColor: colors.tint,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <Ionicons name="camera" size={20} color="#fff" />
+                <Text style={styles.galleryActionPrimary}>Use Camera Instead</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -448,6 +543,90 @@ const styles = StyleSheet.create({
   scanStatusText: {
     fontFamily: "Inter_500Medium",
     fontSize: 13,
+    color: "#fff",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "flex-end",
+  },
+  modalContent: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    minHeight: 400,
+  },
+  modalHandle: {
+    alignItems: "center",
+    paddingTop: 12,
+    paddingBottom: 8,
+  },
+  handleBar: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+  },
+  modalCloseBtn: {
+    position: "absolute",
+    top: 16,
+    right: 16,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 10,
+  },
+  galleryPreviewWrap: {
+    alignItems: "center",
+    marginTop: 8,
+    marginBottom: 16,
+  },
+  galleryPreviewImage: {
+    width: SCREEN_WIDTH - 80,
+    height: 180,
+    borderRadius: 16,
+    overflow: "hidden",
+  },
+  galleryInfoSection: {
+    alignItems: "center",
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  infoIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 4,
+  },
+  galleryInfoTitle: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 18,
+    textAlign: "center",
+  },
+  galleryInfoDesc: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    textAlign: "center",
+    lineHeight: 21,
+  },
+  galleryActions: {
+    marginTop: 20,
+    gap: 10,
+  },
+  galleryActionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 15,
+    borderRadius: 16,
+    gap: 10,
+  },
+  galleryActionPrimary: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 16,
     color: "#fff",
   },
 });
