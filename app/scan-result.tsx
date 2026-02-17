@@ -162,7 +162,17 @@ export default function ScanResultScreen() {
         actions.push({ icon: "wifi", label: "WiFi Details", onPress: handleCopy });
         break;
       case "product":
-        actions.push({ icon: "search", label: "Search Product", onPress: handleSearch });
+        actions.push({
+          icon: "package",
+          label: "View Product Details",
+          onPress: () => {
+            router.push({
+              pathname: "/product-detail",
+              params: { barcode: data, scanId },
+            });
+          },
+        });
+        actions.push({ icon: "search", label: "Web Search", onPress: handleSearch });
         break;
       case "sms":
         actions.push({

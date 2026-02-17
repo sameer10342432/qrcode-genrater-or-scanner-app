@@ -82,22 +82,29 @@ export default function ScanScreen() {
 
       const record = addScan(result.data);
 
-      router.push({
-        pathname: "/scan-result",
-        params: {
-          id: record.id,
-          data: record.data,
-          type: record.type,
-          timestamp: record.timestamp.toString(),
-        },
-      });
+      if (record.type === "product" && settings.productLookupEnabled) {
+        router.push({
+          pathname: "/product-detail",
+          params: { barcode: record.data, scanId: record.id },
+        });
+      } else {
+        router.push({
+          pathname: "/scan-result",
+          params: {
+            id: record.id,
+            data: record.data,
+            type: record.type,
+            timestamp: record.timestamp.toString(),
+          },
+        });
+      }
 
       setTimeout(() => {
         setIsScanning(true);
         lastScannedRef.current = "";
       }, 2000);
     },
-    [isScanning, addScan, settings.vibrationEnabled]
+    [isScanning, addScan, settings.vibrationEnabled, settings.productLookupEnabled]
   );
 
   const pickImage = async () => {
@@ -135,15 +142,22 @@ export default function ScanScreen() {
           setGalleryScanning(false);
 
           const record = addScan(json.data);
-          router.push({
-            pathname: "/scan-result",
-            params: {
-              id: record.id,
-              data: record.data,
-              type: record.type,
-              timestamp: record.timestamp.toString(),
-            },
-          });
+          if (record.type === "product" && settings.productLookupEnabled) {
+            router.push({
+              pathname: "/product-detail",
+              params: { barcode: record.data, scanId: record.id },
+            });
+          } else {
+            router.push({
+              pathname: "/scan-result",
+              params: {
+                id: record.id,
+                data: record.data,
+                type: record.type,
+                timestamp: record.timestamp.toString(),
+              },
+            });
+          }
         } else {
           setGalleryScanning(false);
           setGalleryScanError("No QR code or barcode found in this image. Try a clearer photo.");
