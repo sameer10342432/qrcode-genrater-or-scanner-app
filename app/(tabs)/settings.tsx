@@ -6,15 +6,14 @@ import {
   Pressable,
   ScrollView,
   Switch,
-  useColorScheme,
   Platform,
   Alert,
-  Linking,
 } from "react-native";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { useThemeColors } from "@/constants/colors";
+import { useTheme } from "@/lib/theme-context";
 import { useScan } from "@/lib/scan-context";
 
 function SettingToggle({
@@ -136,9 +135,16 @@ function SettingButton({
   );
 }
 
+type ThemeMode = "system" | "light" | "dark";
+
+const themeModes: { key: ThemeMode; label: string; icon: string }[] = [
+  { key: "system", label: "System", icon: "smartphone" },
+  { key: "light", label: "Light", icon: "sun" },
+  { key: "dark", label: "Dark", icon: "moon" },
+];
+
 export default function SettingsScreen() {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const { isDark, themeMode, setThemeMode } = useTheme();
   const colors = useThemeColors(isDark);
   const insets = useSafeAreaInsets();
   const { settings, updateSettings, clearHistory, history } = useScan();
@@ -182,6 +188,69 @@ export default function SettingsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: 120 }]}
       >
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+          APPEARANCE
+        </Text>
+        <View
+          style={[
+            styles.themeSelector,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <View style={[styles.settingIcon, { backgroundColor: colors.tintLight }]}>
+            <Feather
+              name={isDark ? "moon" : "sun"}
+              size={18}
+              color={colors.tint}
+            />
+          </View>
+          <View style={styles.settingContent}>
+            <Text style={[styles.settingLabel, { color: colors.text }]}>
+              Theme
+            </Text>
+            <Text style={[styles.settingDescription, { color: colors.textTertiary }]}>
+              Choose light, dark, or follow system
+            </Text>
+          </View>
+        </View>
+        <View style={styles.themeButtonsRow}>
+          {themeModes.map((mode) => (
+            <Pressable
+              key={mode.key}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setThemeMode(mode.key);
+              }}
+              style={[
+                styles.themeButton,
+                {
+                  backgroundColor:
+                    themeMode === mode.key ? colors.tint : colors.surfaceSecondary,
+                  borderColor:
+                    themeMode === mode.key ? colors.tint : colors.border,
+                },
+              ]}
+            >
+              <Feather
+                name={mode.icon as any}
+                size={16}
+                color={themeMode === mode.key ? "#fff" : colors.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.themeButtonLabel,
+                  {
+                    color:
+                      themeMode === mode.key ? "#fff" : colors.textSecondary,
+                  },
+                ]}
+              >
+                {mode.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
           SCANNING
         </Text>
@@ -299,6 +368,33 @@ const styles = StyleSheet.create({
   },
   sectionGroup: {
     gap: 8,
+  },
+  themeSelector: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 12,
+  },
+  themeButtonsRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 10,
+  },
+  themeButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 6,
+  },
+  themeButtonLabel: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
   },
   settingRow: {
     flexDirection: "row",

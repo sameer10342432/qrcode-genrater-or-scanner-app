@@ -4,7 +4,6 @@ import {
   View,
   Text,
   Pressable,
-  useColorScheme,
   Platform,
   Dimensions,
   Modal,
@@ -18,6 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Image } from "expo-image";
 import { useThemeColors } from "@/constants/colors";
+import { useTheme } from "@/lib/theme-context";
 import { useScan } from "@/lib/scan-context";
 import { apiRequest } from "@/lib/query-client";
 import Animated, {
@@ -33,8 +33,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SCAN_AREA_SIZE = SCREEN_WIDTH * 0.7;
 
 export default function ScanScreen() {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const { isDark } = useTheme();
   const colors = useThemeColors(isDark);
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();

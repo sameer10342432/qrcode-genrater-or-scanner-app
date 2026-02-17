@@ -5,7 +5,6 @@ import {
   Text,
   Pressable,
   ScrollView,
-  useColorScheme,
   Platform,
   Linking,
   Share,
@@ -19,6 +18,7 @@ import * as Clipboard from "expo-clipboard";
 import * as WebBrowser from "expo-web-browser";
 import QRCode from "react-native-qrcode-svg";
 import { useThemeColors } from "@/constants/colors";
+import { useTheme } from "@/lib/theme-context";
 import { useScan } from "@/lib/scan-context";
 import {
   ScanType,
@@ -54,8 +54,7 @@ function ActionButton({
 }
 
 export default function ScanResultScreen() {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const { isDark } = useTheme();
   const colors = useThemeColors(isDark);
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{

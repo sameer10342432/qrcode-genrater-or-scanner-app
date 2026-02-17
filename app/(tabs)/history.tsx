@@ -6,7 +6,6 @@ import {
   Pressable,
   FlatList,
   TextInput,
-  useColorScheme,
   Platform,
   Alert,
 } from "react-native";
@@ -15,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useThemeColors } from "@/constants/colors";
+import { useTheme } from "@/lib/theme-context";
 import { useScan } from "@/lib/scan-context";
 import { ScanRecord, getScanTypeLabel, getScanTypeIcon } from "@/lib/storage";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
@@ -119,8 +119,7 @@ function HistoryItem({
 type FilterType = "all" | "favorites" | "pinned";
 
 export default function HistoryScreen() {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const { isDark } = useTheme();
   const colors = useThemeColors(isDark);
   const insets = useSafeAreaInsets();
   const { history, deleteScan, clearHistory, toggleFavorite, togglePin } =

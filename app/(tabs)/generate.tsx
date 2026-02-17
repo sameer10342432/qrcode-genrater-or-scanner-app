@@ -6,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   TextInput,
-  useColorScheme,
   Platform,
   Share,
   Alert,
@@ -16,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import QRCode from "react-native-qrcode-svg";
 import { useThemeColors } from "@/constants/colors";
+import { useTheme } from "@/lib/theme-context";
 
 type QRType = "url" | "text" | "phone" | "email" | "wifi" | "sms";
 
@@ -53,8 +53,7 @@ const qrColorOptions = [
 ];
 
 export default function GenerateScreen() {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const { isDark } = useTheme();
   const colors = useThemeColors(isDark);
   const insets = useSafeAreaInsets();
   const [selectedType, setSelectedType] = useState<QRType>("url");

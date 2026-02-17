@@ -7,6 +7,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { queryClient } from "@/lib/query-client";
 import { ScanProvider } from "@/lib/scan-context";
+import { ThemeProvider } from "@/lib/theme-context";
 import {
   useFonts,
   Inter_400Regular,
@@ -53,9 +54,11 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <GestureHandlerRootView>
           <KeyboardProvider>
-            <ScanProvider>
-              <RootLayoutNav />
-            </ScanProvider>
+            <ThemeProvider>
+              <ScanProvider>
+                <RootLayoutNav />
+              </ScanProvider>
+            </ThemeProvider>
           </KeyboardProvider>
         </GestureHandlerRootView>
       </QueryClientProvider>
