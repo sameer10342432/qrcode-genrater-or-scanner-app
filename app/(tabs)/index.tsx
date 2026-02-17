@@ -8,18 +8,19 @@ import {
   Platform,
   Dimensions,
   Modal,
+  ActivityIndicator,
 } from "react-native";
 import { CameraView, useCameraPermissions, BarcodeScanningResult } from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
+import * as FileSystem from "expo-file-system";
 import * as Haptics from "expo-haptics";
-import * as Clipboard from "expo-clipboard";
-import { Ionicons, Feather } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Image } from "expo-image";
 import { useThemeColors } from "@/constants/colors";
 import { useScan } from "@/lib/scan-context";
-import { detectScanType, getScanTypeLabel } from "@/lib/storage";
+import { apiRequest } from "@/lib/query-client";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -27,8 +28,6 @@ import Animated, {
   withTiming,
   withSequence,
   Easing,
-  FadeIn,
-  FadeOut,
 } from "react-native-reanimated";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -42,9 +41,10 @@ export default function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [flashEnabled, setFlashEnabled] = useState(false);
   const [isScanning, setIsScanning] = useState(true);
-  const [galleryImage, setGalleryImage] = useState<string | null>(null);
-  const [galleryScanResult, setGalleryScanResult] = useState<string | null>(null);
   const [showGalleryModal, setShowGalleryModal] = useState(false);
+  const [galleryImage, setGalleryImage] = useState<string | null>(null);
+  const [galleryScanning, setGalleryScanning] = useState(false);
+  const [galleryScanError, setGalleryScanError] = useState<string | null>(null);
   const { addScan, settings } = useScan();
   const lastScannedRef = useRef<string>("");
   const scanLineY = useSharedValue(0);
@@ -105,25 +105,59 @@ export default function ScanScreen() {
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
-      quality: 1,
+      quality: 0.8,
     });
 
     if (!result.canceled && result.assets[0]) {
       const uri = result.assets[0].uri;
       setGalleryImage(uri);
-      setGalleryScanResult(null);
+      setGalleryScanError(null);
+      setGalleryScanning(true);
       setShowGalleryModal(true);
+
+      try {
+        const base64 = await FileSystem.readAsStringAsync(uri, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+
+        const res = await apiRequest("POST", "/api/scan-image", {
+          imageBase64: base64,
+        });
+        const json = await res.json();
+
+        if (json.success && json.data) {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          setShowGalleryModal(false);
+          setGalleryImage(null);
+          setGalleryScanning(false);
+
+          const record = addScan(json.data);
+          router.push({
+            pathname: "/scan-result",
+            params: {
+              id: record.id,
+              data: record.data,
+              type: record.type,
+              timestamp: record.timestamp.toString(),
+            },
+          });
+        } else {
+          setGalleryScanning(false);
+          setGalleryScanError("No QR code or barcode found in this image. Try a clearer photo.");
+        }
+      } catch (error: any) {
+        console.error("Gallery scan error:", error);
+        setGalleryScanning(false);
+        setGalleryScanError("Could not scan this image. Please try another photo.");
+      }
     }
   };
 
-  const handleGalleryManualEntry = () => {
+  const closeGalleryModal = () => {
     setShowGalleryModal(false);
     setGalleryImage(null);
-  };
-
-  const handleGalleryCameraRedirect = () => {
-    setShowGalleryModal(false);
-    setGalleryImage(null);
+    setGalleryScanning(false);
+    setGalleryScanError(null);
   };
 
   const webTopInset = Platform.OS === "web" ? 67 : 0;
@@ -308,10 +342,7 @@ export default function ScanScreen() {
         visible={showGalleryModal}
         animationType="slide"
         transparent
-        onRequestClose={() => {
-          setShowGalleryModal(false);
-          setGalleryImage(null);
-        }}
+        onRequestClose={closeGalleryModal}
       >
         <View style={styles.modalOverlay}>
           <View
@@ -328,10 +359,7 @@ export default function ScanScreen() {
             </View>
 
             <Pressable
-              onPress={() => {
-                setShowGalleryModal(false);
-                setGalleryImage(null);
-              }}
+              onPress={closeGalleryModal}
               style={[styles.modalCloseBtn, { backgroundColor: colors.surfaceSecondary }]}
             >
               <Ionicons name="close" size={20} color={colors.text} />
@@ -348,34 +376,67 @@ export default function ScanScreen() {
             )}
 
             <View style={styles.galleryInfoSection}>
-              <View style={[styles.infoIconWrap, { backgroundColor: colors.tintLight }]}>
-                <Ionicons name="scan" size={24} color={colors.tint} />
-              </View>
-              <Text style={[styles.galleryInfoTitle, { color: colors.text }]}>
-                Scan from Image
-              </Text>
-              <Text style={[styles.galleryInfoDesc, { color: colors.textSecondary }]}>
-                To scan a QR code from this image, hold your phone's camera up to the QR code displayed on another screen, or use the options below.
-              </Text>
+              {galleryScanning ? (
+                <>
+                  <ActivityIndicator size="large" color={colors.tint} />
+                  <Text style={[styles.galleryInfoTitle, { color: colors.text }]}>
+                    Scanning Image...
+                  </Text>
+                  <Text style={[styles.galleryInfoDesc, { color: colors.textSecondary }]}>
+                    Looking for QR codes and barcodes
+                  </Text>
+                </>
+              ) : galleryScanError ? (
+                <>
+                  <View style={[styles.infoIconWrap, { backgroundColor: `${colors.warning}20` }]}>
+                    <Ionicons name="alert-circle" size={28} color={colors.warning} />
+                  </View>
+                  <Text style={[styles.galleryInfoTitle, { color: colors.text }]}>
+                    Not Found
+                  </Text>
+                  <Text style={[styles.galleryInfoDesc, { color: colors.textSecondary }]}>
+                    {galleryScanError}
+                  </Text>
+                </>
+              ) : null}
             </View>
 
             <View style={styles.galleryActions}>
-              <Pressable
-                onPress={() => {
-                  setShowGalleryModal(false);
-                  setGalleryImage(null);
-                }}
-                style={({ pressed }) => [
-                  styles.galleryActionBtn,
-                  {
-                    backgroundColor: colors.tint,
-                    opacity: pressed ? 0.85 : 1,
-                  },
-                ]}
-              >
-                <Ionicons name="camera" size={20} color="#fff" />
-                <Text style={styles.galleryActionPrimary}>Use Camera Instead</Text>
-              </Pressable>
+              {galleryScanError && (
+                <Pressable
+                  onPress={() => {
+                    closeGalleryModal();
+                    setTimeout(pickImage, 300);
+                  }}
+                  style={({ pressed }) => [
+                    styles.galleryActionBtn,
+                    {
+                      backgroundColor: colors.tint,
+                      opacity: pressed ? 0.85 : 1,
+                    },
+                  ]}
+                >
+                  <Ionicons name="images-outline" size={20} color="#fff" />
+                  <Text style={styles.galleryActionPrimary}>Try Another Image</Text>
+                </Pressable>
+              )}
+              {!galleryScanning && (
+                <Pressable
+                  onPress={closeGalleryModal}
+                  style={({ pressed }) => [
+                    styles.galleryActionBtn,
+                    {
+                      backgroundColor: colors.surfaceSecondary,
+                      opacity: pressed ? 0.85 : 1,
+                    },
+                  ]}
+                >
+                  <Ionicons name="camera" size={20} color={colors.text} />
+                  <Text style={[styles.galleryActionPrimary, { color: colors.text }]}>
+                    Use Camera Instead
+                  </Text>
+                </Pressable>
+              )}
             </View>
           </View>
         </View>
@@ -554,7 +615,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
-    minHeight: 400,
+    minHeight: 380,
   },
   modalHandle: {
     alignItems: "center",
@@ -591,7 +652,7 @@ const styles = StyleSheet.create({
   galleryInfoSection: {
     alignItems: "center",
     paddingHorizontal: 16,
-    gap: 8,
+    gap: 10,
   },
   infoIconWrap: {
     width: 52,
