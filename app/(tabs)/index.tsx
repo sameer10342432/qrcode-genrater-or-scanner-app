@@ -12,7 +12,6 @@ import {
 } from "react-native";
 import { CameraView, useCameraPermissions, BarcodeScanningResult } from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
-import * as FileSystem from "expo-file-system";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -106,19 +105,24 @@ export default function ScanScreen() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       quality: 0.8,
+      base64: true,
     });
 
     if (!result.canceled && result.assets[0]) {
       const uri = result.assets[0].uri;
+      const base64 = result.assets[0].base64;
       setGalleryImage(uri);
       setGalleryScanError(null);
       setGalleryScanning(true);
       setShowGalleryModal(true);
 
+      if (!base64) {
+        setGalleryScanning(false);
+        setGalleryScanError("Could not read image data. Please try another photo.");
+        return;
+      }
+
       try {
-        const base64 = await FileSystem.readAsStringAsync(uri, {
-          encoding: FileSystem.EncodingType.Base64,
-        });
 
         const res = await apiRequest("POST", "/api/scan-image", {
           imageBase64: base64,
