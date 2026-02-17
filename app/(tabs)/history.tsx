@@ -122,7 +122,7 @@ export default function HistoryScreen() {
   const { isDark } = useTheme();
   const colors = useThemeColors(isDark);
   const insets = useSafeAreaInsets();
-  const { history, deleteScan, clearHistory, toggleFavorite, togglePin } =
+  const { history, deleteScan, clearHistory, toggleFavorite, togglePin, settings } =
     useScan();
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<FilterType>("all");
@@ -173,15 +173,22 @@ export default function HistoryScreen() {
   };
 
   const handleItemPress = (item: ScanRecord) => {
-    router.push({
-      pathname: "/scan-result",
-      params: {
-        id: item.id,
-        data: item.data,
-        type: item.type,
-        timestamp: item.timestamp.toString(),
-      },
-    });
+    if (item.type === "product" && settings.productLookupEnabled) {
+      router.push({
+        pathname: "/product-detail",
+        params: { barcode: item.data, scanId: item.id },
+      });
+    } else {
+      router.push({
+        pathname: "/scan-result",
+        params: {
+          id: item.id,
+          data: item.data,
+          type: item.type,
+          timestamp: item.timestamp.toString(),
+        },
+      });
+    }
   };
 
   const filterButtons: { key: FilterType; label: string }[] = [
