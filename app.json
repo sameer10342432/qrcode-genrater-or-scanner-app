@@ -15,10 +15,11 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.scanova"
+      "bundleIdentifier": "com.sameer.assetmanager.app"
     },
     "android": {
-      "package": "com.scanova",
+      "package": "com.sameer.assetmanager.app",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#0A1628",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
